@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1b3b32" />
+  <title>FinFlow — Учет финансов</title>
+  <style>
+    :root {
+      --bg-main: #11231e;
+      --bg-card: #1e2422;
+      --bg-drawer: #214036;
+      --accent-green: #45c646;
+      --accent-yellow: #f6c344;
+      --text-main: #ffffff;
+      --text-muted: #9aa5a1;
+      --danger: #ff5c5c;
+      --radius: 18px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font);
+      padding-bottom: 110px;
+      overflow-x: hidden;
+    }
+    /* HEADER */
+    header {
+      background: linear-gradient(180deg, #23473c 0%, #173129 100%);
+      border-radius: 0 0 28px 28px;
+      padding: 18px 20px 26px;
+      position: relative;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .icon-btn {
+      background: none; border: none; color: #fff; font-size: 22px; cursor: pointer;
+      width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.08); }
+    .account-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+    .total-balance { font-size: 32px; font-weight: 800; text-align: center; margin: 8px 0 18px; letter-spacing: -0.5px; }
+    .tabs-header { display: flex; justify-content: space-around; font-weight: 700; font-size: 16px; letter-spacing: 0.5px; }
+    .tabs-header div { padding-bottom: 6px; cursor: pointer; color: var(--text-muted); }
+    .tabs-header div.active { color: #fff; border-bottom: 3px solid #fff; }
+
+    /* MAIN CARD */
+    .container { padding: 0 16px; margin-top: -14px; }
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .period-tabs { display: flex; gap: 14px; font-size: 14px; color: var(--text-muted); margin-bottom: 14px; overflow-x: auto; }
+    .period-tabs span { cursor: pointer; white-space: nowrap; }
+    .period-tabs span.active { color: var(--accent-green); font-weight: 700; border-bottom: 2px solid var(--accent-green); padding-bottom: 3px; }
+
+    /* DONUT */
+    .donut-wrap { position: relative; width: 220px; height: 220px; margin: 10px auto 18px; display: flex; align-items: center; justify-content: center; }
+    .donut-svg { transform: rotate(-90deg); width: 220px; height: 220px; }
+    .donut-center { position: absolute; text-align: center; }
+    .donut-center .sum { font-size: 24px; font-weight: 800; }
+    .donut-center .lbl { font-size: 12px; color: var(--text-muted); }
+
+    /* QUICK ADD FLOATING */
+    .fab-add {
+      position: fixed; right: 20px; bottom: 26px; width: 62px; height: 62px; border-radius: 50%;
+      background: var(--accent-yellow); color: #11231e; font-size: 30px; font-weight: 700;
+      border: none; box-shadow: 0 8px 20px rgba(246,195,68,0.4); cursor: pointer; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bottom-bar {
+      position: fixed; bottom: 20px; left: 16px; right: 95px; z-index: 19;
+      display: flex; gap: 10px;
+    }
+    .btn-voice {
+      flex: 1; background: #254f43; color: #fff; border: 1px solid rgba(69,198,70,0.4);
+      border-radius: 30px; padding: 14px 18px; font-weight: 600; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .btn-small-plus {
+      width: 50px; height: 50px; border-radius: 50%; background: #2b3532; color: #fff;
+      border: none; font-size: 24px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* TRANSACTION LIST */
+    .tx-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-left { display: flex; align-items: center; gap: 12px; }
+    .tx-icon {
+      width: 42px; height: 42px; border-radius: 50%; background: #2c4c40;
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .tx-title { font-weight: 600; font-size: 15px; }
+    .tx-sub { font-size: 12px; color: var(--text-muted); }
+    .tx-amount { font-weight: 700; font-size: 15px; text-align: right; }
+    .tx-amount.income { color: var(--accent-green); }
+
+    /* DRAWER */
+    .drawer {
+      position: fixed; top: 0; left: -300px; width: 280px; height: 100%;
+      background: var(--bg-drawer); z-index: 50; transition: left 0.25s ease;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+    }
+    .drawer.open { left: 0; }
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 40; display: none;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer nav div {
+      padding: 12px 8px; font-size: 15px; cursor: pointer; display: flex; gap: 10px; align-items: center;
+      border-radius: 10px;
+    }
+    .drawer nav div:hover { background: rgba(255,255,255,0.08); }
+
+    /* MODAL */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: var(--bg-card); width: 100%; max-width: 440px; max-height: 88vh;
+      overflow-y: auto; border-radius: 22px; padding: 20px;
+    }
+    .modal input, .modal select, .modal textarea {
+      width: 100%; padding: 12px; margin: 6px 0 12px; border-radius: 12px;
+      border: 1px solid #36423e; background: #141917; color: #fff; font-size: 15px;
+    }
+    .btn-primary {
+      width: 100%; padding: 14px; border-radius: 14px; border: none;
+      background: var(--accent-green); color: #0b1c15; font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    .btn-secondary {
+      width: 100%; padding: 12px; border-radius: 14px; border: 1px solid #444;
+      background: transparent; color: #fff; margin-top: 8px; cursor: pointer;
+    }
+    .progress-bar {
+      height: 8px; background: #2b3532; border-radius: 6px; overflow: hidden; margin-top: 6px;
+    }
+    .progress-fill { height: 100%; background: var(--accent-green); }
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="drawer-overlay" id="overlay" onclick="toggleDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+      <div style="width:46px;height:46px;border-radius:50%;background:var(--accent-yellow);display:flex;align-items:center;justify-content:center;font-size:24px;">📘</div>
+      <div>
+        <div style="font-weight:700;">MasloShow</div>
+        <div style="font-size:12px;color:#a8c4bb;" id="drawerBalance">Остаток: 0 ₸</div>
+      </div>
+    </div>
+    <nav>
+      <div onclick="switchPage('home'); toggleDrawer()">🏠 Главная</div>
+      <div onclick="switchPage('stats'); toggleDrawer()">📊 Статистика и диаграммы</div>
+      <div onclick="switchPage('guitar'); toggleDrawer()">🎸 Уроки гитары (Ученики)</div>
+      <div onclick="switchPage('settings'); toggleDrawer()">⚙️ Настройки и категории</div>
+      <div onclick="openSmsModal()">💬 Добавить из SMS банка</div>
+    </nav>
+  </div>
+  <div style="font-size:12px;color:#9ab3aa;">Автономное PWA · Данные на устройстве</div>
+</aside>
+
+<!-- HEADER -->
+<header>
+  <div class="top-bar">
+    <button class="icon-btn" onclick="toggleDrawer()">☰</button>
+    <div class="account-title">💵 Основной счёт ▼</div>
+    <button class="icon-btn" onclick="switchPage('settings')">⚙️</button>
+  </div>
+  <div class="total-balance" id="mainBalance">0 ₸</div>
+  <div class="tabs-header">
+    <div id="tabExpense" class="active" onclick="setFlow('expense')">РАСХОДЫ</div>
+    <div id="tabIncome" onclick="setFlow('income')">ДОХОДЫ</div>
+  </div>
+</header>
+
+<!-- PAGE: HOME -->
+<main class="container page active" id="page-home">
+  <div class="card">
+    <div class="period-tabs">
+      <span class="active">День</span>
+      <span onclick="switchPage('stats')">Месяц</span>
+      <span onclick="switchPage('stats')">Год</span>
+      <span onclick="switchPage('stats')">Период</span>
+    </div>
+    <div style="text-align:center;font-size:14px;margin-bottom:8px;">Сегодня, <span id="todayDate"></span></div>
+
+    <div class="donut-wrap">
+      <svg class="donut-svg" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#303836" stroke-width="10"/>
+        <circle id="todayRing" cx="50" cy="50" r="44" fill="none" stroke="var(--accent-green)" stroke-width="10"
+                stroke-dasharray="276" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div class="donut-center">
+        <div class="sum" id="todaySum">0 ₸</div>
+        <div class="lbl">за сегодня</div>
+      </div>
+    </div>
+
+    <div id="todayBreakdown"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:10px;">Операции за сегодня</div>
+    <div id="txList"></div>
+  </div>
+
+  <!-- ЛИМИТЫ -->
+  <div class="card" id="limitsCard">
+    <div style="font-weight:700;margin-bottom:10px;">Лимиты расходов</div>
+    <div id="limitsList"></div>
+  </div>
+</main>
+
+<!-- PAGE: STATS -->
+<main class="container page" id="page-stats">
+  <div class="card">
+    <h3 style="margin-bottom:12px;">Статистика по категориям</h3>
+    <select id="statsPeriod" onchange="renderStats()" style="width:100%;padding:10px;border-radius:12px;background:#141917;color:#fff;border:1px solid #36423e;margin-bottom:14px;">
+      <option value="month">За текущий месяц</option>
+      <option value="year">За текущий год</option>
+      <option value="all">За всё время</option>
+    </select>
+
+    <div class="donut-wrap">
+      <svg class="donut-svg" id="statsDonutSvg" viewBox="0 0 100 100"></svg>
+      <div class="donut-center">
+        <div class="sum" id="statsTotal">0 ₸</div>
+        <div class="lbl">расходы</div>
+      </div>
+    </div>
+
+    <div id="statsLegend"></div>
+  </div>
+</main>
+
+<!-- PAGE: GUITAR STUDENTS -->
+<main class="container page" id="page-guitar">
+  <div class="card">
+    <h3 style="margin-bottom:10px;">🎸 Ученики (уроки гитары)</h3>
+    <button class="btn-primary" onclick="addStudentPrompt()">+ Добавить ученика</button>
+    <div id="studentsList" style="margin-top:16px;"></div>
+  </div>
+</main>
+
+<!-- PAGE: SETTINGS -->
+<main class="container page" id="page-settings">
+  <div class="card">
+    <h3>Категории и правила</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
+      Приложение автоматически запоминает, к какой категории относится магазин или слово.
+    </p>
+    <button class="btn-primary" onclick="addCategoryPrompt()">+ Новая категория</button>
+    <div id="categoriesManage" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="card">
+    <h3>Резервная копия (Экспорт / Импорт)</h3>
+    <button class="btn-secondary" onclick="exportData()">Скачать JSON-бэкап</button>
+    <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Загрузить JSON</button>
+    <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)" />
+  </div>
+</main>
+
+<!-- BOTTOM ACTIONS -->
+<div class="bottom-bar">
+  <button class="btn-voice" onclick="startVoiceInput()">🎤 Сказать трату / доход</button>
+  <button class="btn-small-plus" onclick="openTxModal()" title="Добавить вручную">+</button>
+</div>
+<button class="fab-add" onclick="openTxModal()">+</button>
+
+<!-- MODAL: ADD TX -->
+<div class="modal" id="txModal">
+  <div class="modal-content">
+    <h3 id="modalTitle">Новая операция</h3>
+    <label>Тип</label>
+    <select id="txType">
+      <option value="expense">Расход</option>
+      <option value="income">Доход</option>
+    </select>
+
+    <label>Сумма (₸)</label>
+    <input type="number" id="txAmount" placeholder="Например, 200" />
+
+    <label>Описание / Магазин / Имя ученика</label>
+    <input type="text" id="txTitle" placeholder="Кофе, Magnum, Алия (урок)" />
+
+    <label>Категория</label>
+    <select id="txCategory"></select>
+
+    <label>Подкатегория / Ученик (для дохода)</label>
+    <select id="txSubcategory"></select>
+
+    <label>Дата</label>
+    <input type="date" id="txDate" />
+
+    <label>Статус оплаты (для уроков)</label>
+    <select id="txPaid">
+      <option value="paid">Оплачено</option>
+      <option value="unpaid">Не оплачено (долг)</option>
+    </select>
+
+    <button class="btn-primary" onclick="saveTxFromModal()">Сохранить</button>
+    <button class="btn-secondary" onclick="closeModal('txModal')">Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: SMS -->
+<div class="modal" id="smsModal">
+  <div class="modal-content">
+    <h3>Вставьте текст SMS от банка</h3>
+    <textarea id="smsText" rows="4" placeholder="Например: Покупка 1250 KZT MAGNUM ALMATY. Баланс..."></textarea>
+    <button class="btn-primary" onclick="parseSmsAndAdd()">Распознать и добавить</button>
+    <button class="btn-secondary" onclick="closeModal('smsModal')">Закрыть</button>
+  </div>
+</div>
+
+<script>
+// ================= STATE & INITIAL DATA =================
+const DEFAULT_DATA = {
+  balance: 2498667.16,
+  currentFlow: 'expense',
+  categories: [
+    { id: 'food', name: 'Питание', icon: '🍎', type: 'expense', limit: 100000 },
+    { id: 'coffee', name: 'Кофе', icon: '☕', type: 'expense', limit: 30000 },
+    { id: 'transport', name: 'Транспорт', icon: '🚕', type: 'expense', limit: 50000 },
+    { id: 'guitar_income', name: 'Уроки гитары', icon: '🎸', type: 'income', limit: 0 }
+  ],
+  rules: {
+    "кофе": "coffee",
+    "magnum": "food",
+    "small": "food",
+    "такси": "transport",
+    "урок": "guitar_income",
+    "алия": "guitar_income"
+  },
+  students: [
+    { name: "Алия", rate: 10000, paid: true, lastDate: "2026-12-17" },
+    { name: "Данияр", rate: 8000, paid: false, lastDate: "2026-12-15" }
+  ],
+  transactions: [
+    { id: 1, type: 'expense', amount: 100, title: 'Кофе', categoryId: 'coffee', sub: '', date: '2026-12-17', paid: true }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('finflow_data')) || DEFAULT_DATA;
+
+function save() {
+  localStorage.setItem('finflow_data', JSON.stringify(state));
+  renderAll();
+}
+
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  renderAll();
+}
+
+function setFlow(flow) {
+  state.currentFlow = flow;
+  document.getElementById('tabExpense').classList.toggle('active', flow === 'expense');
+  document.getElementById('tabIncome').classList.toggle('active', flow === 'income');
+  save();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openTxModal() {
+  populateCategorySelects();
+  const now = new Date();
+  document.getElementById('txDate').value = now.toISOString().split('T')[0];
+  document.getElementById('txModal').classList.add('open');
+}
+function openSmsModal() { toggleDrawer(); document.getElementById('smsModal').classList.add('open'); }
+
+// ================= SMART CATEGORY ENGINE =================
+function detectCategory(text, type) {
+  const lower = text.toLowerCase();
+  // Check students first
+  for (const st of state.students) {
+    if (lower.includes(st.name.toLowerCase())) {
+      return { categoryId: 'guitar_income', sub: st.name, type: 'income' };
+    }
+  }
+  for (const [key, catId] of Object.entries(state.rules)) {
+    if (lower.includes(key)) {
+      const cat = state.categories.find(c => c.id === catId);
+      return { categoryId: catId, sub: '', type: cat ? cat.type : type };
+    }
+  }
+  const fallback = state.categories.find(c => c.type === type);
+  return { categoryId: fallback ? fallback.id : '', sub: '', type };
+}
+
+// ================= NATURAL VOICE / TEXT PARSER =================
+function processNaturalInput(text) {
+  const amountMatch = text.match(/(\d[\d\s]*)/);
+  const amount = amountMatch ? parseFloat(amountMatch[1].replace(/\s/g, '')) : 0;
+  if (!amount) { alert('Не удалось распознать сумму. Скажите, например: «Кофе 200»'); return; }
+
+  const cleanTitle = text.replace(amountMatch[0], '').replace(/(тенге|тг|kzt|расход|доход)/gi, '').trim() || 'Операция';
+  const detected = detectCategory(text, 'expense');
+
+  const newTx = {
+    id: Date.now(),
+    type: detected.type,
+    amount,
+    title: cleanTitle,
+    categoryId: detected.categoryId,
+    sub: detected.sub,
+    date: new Date().toISOString().split('T')[0],
+    paid: true
+  };
+
+  if (detected.type === 'income') state.balance += amount;
+  else state.balance -= amount;
+
+  state.transactions.unshift(newTx);
+  save();
+  alert(`✅ Добавлено: ${cleanTitle} — ${amount} ₸ (${getCategoryName(detected.categoryId)})`);
+}
+
+function startVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    const txt = prompt('Голосовой ввод не поддерживается браузером. Введите текстом (например: "кофе 200"):');
+    if (txt) processNaturalInput(txt);
+    return;
+  }
+  const rec = new SpeechRecognition();
+  rec.lang = 'ru-RU';
+  rec.interimResults = false;
+  rec.onresult = (e) => {
+    const spoken = e.results[0][0].transcript;
+    processNaturalInput(spoken);
+  };
+  rec.onerror = () => {
+    const txt = prompt('Не удалось поймать микрофон. Введите текстом:');
+    if (txt) processNaturalInput(txt);
+  };
+  rec.start();
+}
+
+// ================= SMS PARSER =================
+function parseSmsAndAdd() {
+  const raw = document.getElementById('smsText').value;
+  if (!raw) return;
+  const amountMatch = raw.match(/(\d[\d\s]*)(?:\.\d+)?\s*(?:KZT|₸|тенге)/i) || raw.match(/(\d[\d\s]*)/);
+  const amount = amountMatch ? parseFloat(amountMatch[1].replace(/\s/g, '')) : 0;
+  if (!amount) { alert('Сумма не найдена в SMS'); return; }
+
+  const isIncome = /(поступление|зачисление|перевод от|оплата от)/i.test(raw);
+  const detected = detectCategory(raw, isIncome ? 'income' : 'expense');
+
+  const newTx = {
+    id: Date.now(),
+    type: detected.type,
+    amount,
+    title: 'Импорт из SMS',
+    categoryId: detected.categoryId,
+    sub: detected.sub,
+    date: new Date().toISOString().split('T')[0],
+    paid: true
+  };
+
+  if (detected.type === 'income') state.balance += amount;
+  else state.balance -= amount;
+
+  state.transactions.unshift(newTx);
+  save();
+  closeModal('smsModal');
+  document.getElementById('smsText').value = '';
+  alert(`✅ SMS распознано: ${amount} ₸ → ${getCategoryName(detected.categoryId)}`);
+}
+
+// ================= MODAL SAVE =================
+function populateCategorySelects() {
+  const type = document.getElementById('txType').value || 'expense';
+  const catSel = document.getElementById('txCategory');
+  catSel.innerHTML = '';
+  state.categories.filter(c => c.type === type).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = `${c.icon} ${c.name}`;
+    catSel.appendChild(opt);
+  });
+  const subSel = document.getElementById('txSubcategory');
+  subSel.innerHTML = '<option value="">— Нет —</option>';
+  state.students.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name; opt.textContent = s.name;
+    subSel.appendChild(opt);
+  });
+}
+document.getElementById('txType')?.addEventListener('change', populateCategorySelects);
+
+function saveTxFromModal() {
+  const type = document.getElementById('txType').value;
+  const amount = parseFloat(document.getElementById('txAmount').value);
+  const title = document.getElementById('txTitle').value.trim() || 'Операция';
+  const categoryId = document.getElementById('txCategory').value;
+  const sub = document.getElementById('txSubcategory').value;
+  const date = document.getElementById('txDate').value;
+  const paid = document.getElementById('txPaid').value === 'paid';
+
+  if (!amount || isNaN(amount)) { alert('Введите сумму'); return; }
+
+  // Обучаем правило
+  if (title.length > 2) {
+    state.rules[title.toLowerCase()] = categoryId;
+  }
+
+  if (type === 'income') state.balance += amount;
+  else state.balance -= amount;
+
+  state.transactions.unshift({ id: Date.now(), type, amount, title, categoryId, sub, date, paid });
+  closeModal('txModal');
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txTitle').value = '';
+  save();
+}
+
+function getCategoryName(id) {
+  const c = state.categories.find(x => x.id === id);
+  return c ? `${c.icon} ${c.name}` : 'Без категории';
+}
+
+// ================= RENDER =================
+function renderAll() {
+  const fmt = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₸';
+  document.getElementById('mainBalance').textContent = fmt(state.balance);
+  document.getElementById('drawerBalance').textContent = 'Остаток: ' + state.balance.toLocaleString('ru-RU', {minimumFractionDigits:2}) + ' ₸';
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' });
+
+  // Today's transactions
+  const todayTx = state.transactions.filter(t => t.date === today && t.type === state.currentFlow);
+  const todayTotal = todayTx.reduce((s, t) => s + t.amount, 0);
+  document.getElementById('todaySum').textContent = fmt(todayTotal);
+
+  // Breakdown by category today
+  const map = {};
+  todayTx.forEach(t => { map[t.categoryId] = (map[t.categoryId] || 0) + t.amount; });
+  const bd = document.getElementById('todayBreakdown');
+  bd.innerHTML = Object.entries(map).map(([cid, sum]) => {
+    const pct = todayTotal ? Math.round(sum / todayTotal * 100) : 0;
+    return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06);">
+      <span>${getCategoryName(cid)}</span>
+      <span><b>${pct}%</b> · ${fmt(sum)}</span>
+    </div>`;
+  }).join('') || '<div style="color:var(--text-muted);font-size:13px;">Нет операций за сегодня</div>';
+
+  // Transaction list
+  const txList = document.getElementById('txList');
+  txList.innerHTML = todayTx.map(t => `
+    <div class="tx-item">
+      <div class="tx-left">
+        <div class="tx-icon">${t.type === 'income' ? '💰' : '🛒'}</div>
+        <div>
+          <div class="tx-title">${t.title} ${t.sub ? '(' + t.sub + ')' : ''}</div>
+          <div class="tx-sub">${getCategoryName(t.categoryId)} · ${t.date}</div>
+        </div>
+      </div>
+      <div class="tx-amount ${t.type === 'income' ? 'income' : ''}">
+        ${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);">Пока пусто. Нажмите «+» или скажите голосом.</div>';
+
+  // Limits
+  const limDiv = document.getElementById('limitsList');
+  limDiv.innerHTML = state.categories.filter(c => c.type === 'expense' && c.limit > 0).map(c => {
+    const spent = state.transactions
+      .filter(t => t.categoryId === c.id && t.date.startsWith(today.slice(0,7)))
+      .reduce((s, t) => s + t.amount, 0);
+    const pct = Math.min(100, Math.round(spent / c.limit * 100));
+    return `<div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:14px;">
+        <span>${c.icon} ${c.name}</span>
+        <span>${Math.round(spent)} / ${c.limit} ₸ (${pct}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct>90?'var(--danger)':'var(--accent-green)'}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Students
+  const stDiv = document.getElementById('studentsList');
+  stDiv.innerHTML = state.students.map((s, idx) => `
+    <div class="tx-item">
+      <div>
+        <b>${s.name}</b>
+        <div class="tx-sub">Ставка: ${s.rate} ₸ · Последний урок: ${s.lastDate}</div>
+      </div>
+      <div>
+        <span style="color:${s.paid ? 'var(--accent-green)' : 'var(--danger)'};font-weight:700;">
+          ${s.paid ? 'Оплачено' : 'Долг'}
+        </span>
+        <button class="btn-small-plus" style="width:32px;height:32px;font-size:14px;margin-left:8px;"
+          onclick="toggleStudentPaid(${idx})">✓</button>
+      </div>
+    </div>
+  `).join('') || 'Нет учеников';
+
+  // Categories Manage
+  const cm = document.getElementById('categoriesManage');
+  cm.innerHTML = state.categories.map(c => `
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2b3532;">
+      <span>${c.icon} ${c.name} (${c.type === 'income' ? 'доход' : 'расход'})</span>
+      <span style="color:var(--text-muted);">Лимит: ${c.limit || 0} ₸</span>
+    </div>
+  `).join('');
+
+  renderStats();
+}
+
+// ================= STATS DONUT =================
+function renderStats() {
+  const period = document.getElementById('statsPeriod').value;
+  const yearMonth = new Date().toISOString().slice(0,7);
+  const year = new Date().toISOString().slice(0,4);
+
+  const filtered = state.transactions.filter(t => {
+    if (t.type !== 'expense') return false;
+    if (period === 'month') return t.date.startsWith(yearMonth);
+    if (period === 'year') return t.date.startsWith(year);
+    return true;
+  });
+
+  const total = filtered.reduce((s, t) => s + t.amount, 0);
+  document.getElementById('statsTotal').textContent = Math.round(total).toLocaleString('ru-RU') + ' ₸';
+
+  const map = {};
+  filtered.forEach(t => { map[t.categoryId] = (map[t.categoryId] || 0) + t.amount; });
+
+  const colors = ['#45c646', '#f6c344', '#4da6ff', '#ff7b7b', '#b388ff'];
+  const svg = document.getElementById('statsDonutSvg');
+  svg.innerHTML = `<circle cx="50" cy="50" r="44" fill="none" stroke="#303836" stroke-width="10"/>`;
+  let offset = 0;
+  let idx = 0;
+  const legendHtml = [];
+
+  for (const [cid, sum] of Object.entries(map)) {
+    const pct = total ? sum / total : 0;
+    const dash = pct * 276;
+    const color = colors[idx % colors.length];
+    svg.innerHTML += `<circle cx="50" cy="50" r="44" fill="none" stroke="${color}" stroke-width="10"
+      stroke-dasharray="${dash} 276" stroke-dashoffset="${-offset}" />`;
+    offset += dash;
+    legendHtml.push(`<div style="display:flex;justify-content:space-between;margin-top:8px;">
+      <span><span style="color:${color};">●</span> ${getCategoryName(cid)}</span>
+      <span><b>${Math.round(pct*100)}%</b> · ${Math.round(sum).toLocaleString('ru-RU')} ₸</span>
+    </div>`);
+    idx++;
+  }
+  document.getElementById('statsLegend').innerHTML = legendHtml.join('') || '<div style="color:var(--text-muted);">Нет расходов за период</div>';
+}
+
+// ================= STUDENTS & CATEGORIES =================
+function addStudentPrompt() {
+  const name = prompt('Имя ученика:');
+  if (!name) return;
+  const rate = parseFloat(prompt('Стоимость одного урока (₸):', '10000')) || 10000;
+  state.students.push({ name, rate, paid: false, lastDate: new Date().toISOString().split('T')[0] });
+  save();
+}
+function toggleStudentPaid(idx) {
+  state.students[idx].paid = !state.students[idx].paid;
+  state.students[idx].lastDate = new Date().toISOString().split('T')[0];
+  save();
+}
+function addCategoryPrompt() {
+  const name = prompt('Название категории:');
+  if (!name) return;
+  const type = confirm('Это доход? OK = Да, Отмена = Расход') ? 'income' : 'expense';
+  const limit = type === 'expense' ? parseFloat(prompt('Лимит в месяц (₸), 0 если без лимита:', '50000')) || 0 : 0;
+  state.categories.push({
+    id: name.toLowerCase().replace(/\s+/g, '_') + '_' + Date.now(),
+    name, icon: type === 'income' ? '💰' : '📦', type, limit
+  });
+  save();
+}
+
+// ================= EXPORT / IMPORT =================
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'finflow_backup.json'; a.click();
+}
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      state = JSON.parse(ev.target.result);
+      save();
+      alert('✅ Данные успешно загружены');
+    } catch { alert('Ошибка чтения файла'); }
+  };
+  reader.readAsText(file);
+}
+
+// INIT
+renderAll();
+</script>
+</body>
+</html>
